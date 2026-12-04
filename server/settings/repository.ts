@@ -3,7 +3,11 @@
  */
 
 import { getAdminFirestore } from '../firebase.js';
-import { DEFAULT_STORE_SETTINGS, type StoreSettings } from '../../src/types/settings.js';
+import {
+  DEFAULT_STORE_SETTINGS,
+  DEFAULT_CUSTOM_STATES,
+  type StoreSettings,
+} from '../../src/types/settings.js';
 
 export const SETTINGS_COLLECTION = 'settings';
 export const STORE_SETTINGS_DOC = 'store';
@@ -13,6 +17,7 @@ export interface StoreSettingsRepository {
   saveSettings(settings: StoreSettings): Promise<StoreSettings>;
   clearCache(): void;
 }
+
 
 // In-memory cache for fast reads
 let cachedSettings: StoreSettings | null = null;
@@ -57,7 +62,10 @@ export const firestoreSettingsRepository: StoreSettingsRepository = {
             ...DEFAULT_STORE_SETTINGS.shipping.otherNigeria,
             ...data.shipping?.otherNigeria,
           },
-          customStates: data.shipping?.customStates ?? DEFAULT_STORE_SETTINGS.shipping.customStates ?? [],
+          customStates:
+            Array.isArray(data.shipping?.customStates) && data.shipping.customStates.length > 0
+              ? data.shipping.customStates
+              : structuredClone(DEFAULT_STORE_SETTINGS.shipping.customStates ?? DEFAULT_CUSTOM_STATES),
           vehicles: data.shipping?.vehicles ?? DEFAULT_STORE_SETTINGS.shipping.vehicles,
           international: {
             ...DEFAULT_STORE_SETTINGS.shipping.international,

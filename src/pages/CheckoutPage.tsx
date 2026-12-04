@@ -40,6 +40,7 @@ import {
   SUPPORTED_COUNTRIES,
   resolveDeliveryZone,
   getDeliveryFeeCalculation,
+  normalizeNigerianStateName,
 } from '../config/shipping';
 import {
   CheckoutFormData,
@@ -60,7 +61,12 @@ import {
   getStoredSessionId,
 } from '../services/checkoutSessionService';
 import { getPublicStoreSettings } from '../services/settingsService';
-import { type PublicStoreSettings, DEFAULT_LAGOS_SHIPPING_AREAS } from '../types/settings';
+import {
+  type PublicStoreSettings,
+  DEFAULT_LAGOS_SHIPPING_AREAS,
+  DEFAULT_CUSTOM_STATES,
+  DEFAULT_STORE_SETTINGS,
+} from '../types/settings';
 
 export const CheckoutPage: React.FC = () => {
   const { items, subtotal, totalQuantity, revalidateStock } = useCart();
@@ -165,11 +171,33 @@ export const CheckoutPage: React.FC = () => {
   const [selectedAreaId, setSelectedAreaId] = useState<string>('lagos-ikoyi-obalende-sura');
   const [selectedVehicle, setSelectedVehicle] = useState<'bike' | 'car' | 'van' | 'interstate' | 'air-freight'>('bike');
 
-  // Is Nigerian address
+  // Is Nigerian address & Lagos check
   const isNigeria =
     !formData.delivery.address.country ||
     formData.delivery.address.country.trim().toLowerCase() === 'nigeria' ||
     formData.delivery.address.country.trim().toLowerCase() === 'ng';
+
+  const isLagosState =
+    isNigeria &&
+    (!formData.delivery.address.state ||
+      ['lagos', 'la'].includes(formData.delivery.address.state.trim().toLowerCase()));
+
+  const effectiveCustomStates = useMemo(() => {
+    if (publicSettings?.shipping?.customStates && publicSettings.shipping.customStates.length > 0) {
+      return publicSettings.shipping.customStates;
+    }
+    return DEFAULT_CUSTOM_STATES;
+  }, [publicSettings?.shipping?.customStates]);
+
+  const matchedOutsideState = useMemo(() => {
+    if (!isNigeria || isLagosState) return null;
+    const norm = normalizeNigerianStateName(formData.delivery.address.state);
+    return (
+      effectiveCustomStates.find(
+        (cs) => cs.enabled !== false && normalizeNigerianStateName(cs.stateName) === norm
+      ) || null
+    );
+  }, [isNigeria, isLagosState, formData.delivery.address.state, effectiveCustomStates]);
 
   // Delivery Schedule Resolution (Working days & transit windows)
   const deliverySchedule = useMemo(() => {
@@ -191,15 +219,16 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [deliverySchedule.minDateStr, isNigeria]);
 
-  // Ensure selected state is valid (Lagos or client-configured custom state)
+  // Ensure selected state is valid (Lagos or configured state), normalizing Abuja/FCT aliases
   useEffect(() => {
-    if (isNigeria && publicSettings?.shipping?.customStates) {
+    if (isNigeria) {
       const currentState = formData.delivery.address.state;
-      if (currentState && currentState.toLowerCase() !== 'lagos') {
-        const isValidCustomState = publicSettings.shipping.customStates.some(
-          (cs) => cs.enabled !== false && cs.stateName.toLowerCase() === currentState.toLowerCase()
+      if (currentState && !['lagos', 'la'].includes(currentState.trim().toLowerCase())) {
+        const norm = normalizeNigerianStateName(currentState);
+        const matched = effectiveCustomStates.find(
+          (cs) => cs.enabled !== false && normalizeNigerianStateName(cs.stateName) === norm
         );
-        if (!isValidCustomState) {
+        if (!matched) {
           setFormData((prev) => ({
             ...prev,
             delivery: {
@@ -210,10 +239,21 @@ export const CheckoutPage: React.FC = () => {
               },
             },
           }));
+        } else if (matched.stateName !== currentState) {
+          setFormData((prev) => ({
+            ...prev,
+            delivery: {
+              ...prev.delivery,
+              address: {
+                ...prev.delivery.address,
+                state: matched.stateName,
+              },
+            },
+          }));
         }
       }
     }
-  }, [publicSettings?.shipping?.customStates, isNigeria]);
+  }, [effectiveCustomStates, isNigeria, formData.delivery.address.state]);
 
   // Check vehicle requirement based on items in cart
   const cartRequiresVehicle: 'bike' | 'car' | 'van' = useMemo(() => {
@@ -236,19 +276,16 @@ export const CheckoutPage: React.FC = () => {
     return highest;
   }, [items]);
 
-  // Ensure selected vehicle corresponds to destination state (Lagos vs Outside Lagos) without enforcing a specific vehicle
+  // Ensure selected vehicle corresponds to destination state (Lagos keeps Bike/Car/Van; outside Lagos is transport-independent)
   useEffect(() => {
-    const isLagos = (formData.delivery.address.state || 'lagos').trim().toLowerCase() === 'lagos';
-    if (isLagos) {
+    if (isLagosState) {
       if (selectedVehicle === 'air-freight' || selectedVehicle === 'interstate') {
         setSelectedVehicle('bike');
       }
-    } else {
-      if (selectedVehicle !== 'air-freight' && selectedVehicle !== 'interstate') {
-        setSelectedVehicle('interstate');
-      }
+    } else if (selectedVehicle !== 'interstate') {
+      setSelectedVehicle('interstate');
     }
-  }, [selectedVehicle, formData.delivery.address.state]);
+  }, [selectedVehicle, isLagosState]);
 
   // Determine available shipping methods based on country, state, and selected area
   const availableShippingMethods = useMemo(() => {
@@ -326,35 +363,23 @@ export const CheckoutPage: React.FC = () => {
       ];
     }
 
-    // Outside Lagos
+    // Outside Lagos (flat per-state rate, independent of transport medium)
     const outsideTime = publicSettings?.shipping?.vehicles?.outsideLagosDeliveryEstimate || '5 – 14 Working Days';
-    const airTime = publicSettings?.shipping?.vehicles?.airFreightDeliveryEstimate || '2 – 4 Working Days';
-    const airRate = publicSettings?.shipping?.vehicles?.airFreightRate ?? 15000;
-
-    const customStates = publicSettings?.shipping?.customStates || [];
-    const matchedState = customStates.find(
-      (cs) => cs.enabled !== false && cs.stateName.trim().toLowerCase() === normState
-    );
-    const stateFee = matchedState ? matchedState.defaultFee : (publicSettings?.shipping?.otherNigeria?.fee || 7000);
-    const stateDisplayName = matchedState ? matchedState.stateName : formData.delivery.address.state || 'Interstate';
+    const stateFee = matchedOutsideState
+      ? matchedOutsideState.defaultFee
+      : (publicSettings?.shipping?.otherNigeria?.fee || 7000);
+    const stateDisplayName = matchedOutsideState
+      ? matchedOutsideState.stateName
+      : formData.delivery.address.state || 'Interstate';
 
     return [
       {
         id: 'interstate',
-        name: `🚚 Interstate Courier Delivery — ${stateDisplayName}`,
-        description: `Standard nationwide road dispatch (${outsideTime})`,
+        name: `🚚 Interstate Delivery — ${stateDisplayName}`,
+        description: `Flat state shipping fee (${outsideTime})`,
         fee: stateFee,
         requiresQuote: false,
         estimatedDeliveryTime: outsideTime,
-        disabled: false,
-      },
-      {
-        id: 'air-freight',
-        name: `✈️ Air Freight Express — ${stateDisplayName}`,
-        description: `Priority airport cargo flight dispatch (${airTime})`,
-        fee: airRate,
-        requiresQuote: false,
-        estimatedDeliveryTime: airTime,
         disabled: false,
       },
     ];
@@ -364,16 +389,35 @@ export const CheckoutPage: React.FC = () => {
     selectedAreaId,
     cartRequiresVehicle,
     publicSettings?.shipping,
+    matchedOutsideState,
   ]);
 
   // Compute delivery fee from live settings
   const deliveryCalc = useMemo(() => {
-    return getDeliveryFeeCalculation(currentZone, publicSettings?.shipping, {
-      areaId: selectedAreaId,
+    const shippingSource = publicSettings?.shipping
+      ? {
+          ...publicSettings.shipping,
+          customStates: effectiveCustomStates,
+        }
+      : {
+          ...DEFAULT_STORE_SETTINGS.shipping,
+          customStates: effectiveCustomStates,
+        };
+    return getDeliveryFeeCalculation(currentZone, shippingSource, {
+      areaId: isLagosState ? selectedAreaId : matchedOutsideState?.id || 'interstate',
       stateName: formData.delivery.address.state,
-      vehicle: selectedVehicle,
+      vehicle: isLagosState ? selectedVehicle : undefined,
     });
-  }, [currentZone, publicSettings?.shipping, selectedAreaId, selectedVehicle, formData.delivery.address.state]);
+  }, [
+    currentZone,
+    publicSettings?.shipping,
+    effectiveCustomStates,
+    isLagosState,
+    selectedAreaId,
+    matchedOutsideState?.id,
+    selectedVehicle,
+    formData.delivery.address.state,
+  ]);
 
   const deliveryFee = deliveryCalc.fee;
   const orderTotal = subtotal + deliveryFee;
@@ -509,15 +553,19 @@ export const CheckoutPage: React.FC = () => {
         return;
       }
 
-      // 3. Assemble validated payload ready for Orders & Flutterwave
+      // 3. Assemble validated payload ready for Orders & Payment Gateway
       const payload: ValidatedCheckoutPayload = {
         customer: { ...formData.customer },
         recipient: { ...formData.recipient },
         delivery: {
           ...formData.delivery,
-          shippingMethodId: selectedAreaId,
+          shippingMethodId: isLagosState
+            ? selectedAreaId
+            : isNigeria
+            ? matchedOutsideState?.id || 'interstate'
+            : 'international-courier',
           shippingMethodName: deliveryCalc.name,
-          vehicle: selectedVehicle,
+          vehicle: isLagosState ? selectedVehicle : undefined,
         },
         giftMessage: formData.giftMessage?.trim() || undefined,
         items: [...items],
@@ -879,12 +927,12 @@ export const CheckoutPage: React.FC = () => {
                             errors.state ? 'border-rose-400 bg-rose-50/20' : 'border-brand-dark/15'
                           }`}
                         >
-                          <option value="Lagos">Lagos (Local State Delivery)</option>
-                          {publicSettings?.shipping?.customStates
-                            ?.filter((cs) => cs.enabled !== false && cs.stateName.toLowerCase() !== 'lagos')
+                          <option value="Lagos">Lagos (Area Delivery)</option>
+                          {effectiveCustomStates
+                            .filter((cs) => cs.enabled !== false && normalizeNigerianStateName(cs.stateName) !== 'lagos')
                             .map((cs) => (
                               <option key={cs.id} value={cs.stateName}>
-                                {cs.stateName}
+                                {cs.stateName} — {formatNaira(cs.defaultFee)}
                               </option>
                             ))}
                         </select>
@@ -995,11 +1043,15 @@ export const CheckoutPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* ── Shipping Method & Vehicle Medium ── */}
+                  {/* ── Shipping Method & Rate ── */}
                   <div className="space-y-3 pt-2">
                     <div className="flex items-center justify-between">
                       <h3 className="font-sans text-sm font-bold text-brand-dark">
-                        Shipping method & Vehicle
+                        {!isNigeria
+                          ? 'International Shipping Method'
+                          : isLagosState
+                          ? 'Shipping method & Vehicle'
+                          : 'Interstate State Shipping Rate'}
                       </h3>
                       {deliveryCalc.enabled && !deliveryCalc.requiresQuote && (
                         <span className="text-[11px] font-sans text-brand-medium">
@@ -1013,16 +1065,32 @@ export const CheckoutPage: React.FC = () => {
                         <AlertCircle size={16} className="text-rose-600 shrink-0" />
                         <span>Delivery to this destination is currently unavailable.</span>
                       </div>
+                    ) : isNigeria && !isLagosState ? (
+                      <div className="p-4 sm:p-4.5 rounded-2xl border border-brand-dark/20 bg-[#FAF8F5] flex items-center justify-between gap-3.5 shadow-2xs">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="font-sans text-xs sm:text-[13px] font-semibold text-brand-dark leading-snug">
+                            🚚 Interstate Delivery — {matchedOutsideState?.stateName || formData.delivery.address.state}
+                          </div>
+                          <div className="font-sans text-[11px] text-brand-medium/90 leading-relaxed">
+                            Flat state delivery rate added automatically ({deliveryCalc.estimatedDeliveryTime})
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-right font-sans font-bold text-sm text-brand-dark pl-2">
+                          {formatNaira(deliveryFee)}
+                        </div>
+                      </div>
                     ) : (
                       <div className="rounded-2xl border border-brand-dark/15 bg-white divide-y divide-brand-dark/10 overflow-hidden shadow-2xs">
                         {availableShippingMethods.map((method) => {
-                          const isSelected = selectedVehicle === method.id;
+                          const isSelected = isLagosState
+                            ? selectedVehicle === method.id
+                            : method.id === 'international-courier';
                           const isDisabled = Boolean(method.disabled);
                           return (
                             <label
                               key={method.id}
                               onClick={() => {
-                                if (!isDisabled) setSelectedVehicle(method.id as any);
+                                if (!isDisabled && isLagosState) setSelectedVehicle(method.id as any);
                               }}
                               className={`p-4 sm:p-4.5 flex items-start sm:items-center justify-between gap-3.5 transition-colors ${
                                 isDisabled
@@ -1258,15 +1326,15 @@ export const CheckoutPage: React.FC = () => {
                     <div className="flex justify-between items-center text-brand-medium">
                       <span>
                         Delivery Fee (
-                        {selectedVehicle === 'bike'
-                          ? '🛵 Bike'
-                          : selectedVehicle === 'car'
-                          ? '🚗 Car'
-                          : selectedVehicle === 'van'
-                          ? '🚐 Van'
-                          : selectedVehicle === 'air-freight'
-                          ? '✈️ Air Freight'
-                          : '🚚 Interstate'}
+                        {!isNigeria
+                          ? '🌍 International'
+                          : isLagosState
+                          ? selectedVehicle === 'bike'
+                            ? '🛵 Bike'
+                            : selectedVehicle === 'car'
+                            ? '🚗 Car'
+                            : '🚐 Van'
+                          : matchedOutsideState?.stateName || formData.delivery.address.state || 'Interstate'}
                         )
                       </span>
                       <span className="font-semibold text-brand-dark">

@@ -6,8 +6,8 @@ import {
   calculateEffectiveDeliveryFee,
   SettingsHttpError,
 } from '../../server/settings/domain';
-import { DEFAULT_STORE_SETTINGS } from '../../src/types/settings';
-import { getDeliveryFeeCalculation } from '../../src/config/shipping';
+import { DEFAULT_STORE_SETTINGS, DEFAULT_CUSTOM_STATES } from '../../src/types/settings';
+import { getDeliveryFeeCalculation, resolveDeliveryZone } from '../../src/config/shipping';
 import { createAbandonedCheckoutService } from '../../server/checkout/service';
 import { createCorporateManagement } from '../../server/corporate/service';
 import { createCustomManagement } from '../../server/custom/service';
@@ -513,5 +513,86 @@ describe('Admin Settings & Delivery Rate Management Phase Test Suite', () => {
     const pub = await service.getPublicStoreSettings();
     assert.deepEqual(pub.packaging?.options, []);
     assert.deepEqual(pub.packaging?.ribbons, []);
+  });
+
+  it('34. Default outside-Lagos states contain all 36 states + FCT (excluding Lagos) with flat transport-independent fees', async () => {
+    assert.equal(DEFAULT_CUSTOM_STATES.length, 36);
+    assert.equal(
+      DEFAULT_CUSTOM_STATES.some((cs) => cs.stateName.toLowerCase() === 'lagos'),
+      false
+    );
+
+    const liveShipping = await service.getEffectiveShipping();
+    const expectedRates: Array<[string, number]> = [
+      ['Abia', 12000],
+      ['Adamawa', 20000],
+      ['Akwa Ibom', 14000],
+      ['Anambra', 12000],
+      ['Bauchi', 17000],
+      ['Bayelsa', 15000],
+      ['Benue', 15000],
+      ['Borno', 22000],
+      ['Cross River', 15000],
+      ['Delta', 11000],
+      ['Ebonyi', 14000],
+      ['Edo', 9000],
+      ['Ekiti', 7000],
+      ['Enugu', 12000],
+      ['Gombe', 18000],
+      ['Imo', 12000],
+      ['Jigawa', 18000],
+      ['Kaduna', 15000],
+      ['Kano', 16000],
+      ['Katsina', 18000],
+      ['Kebbi', 20000],
+      ['Kogi', 10000],
+      ['Kwara', 9000],
+      ['Nasarawa', 14000],
+      ['Niger', 14000],
+      ['Ogun', 6000],
+      ['Ondo', 8000],
+      ['Osun', 7000],
+      ['Oyo', 7000],
+      ['Plateau', 16000],
+      ['Rivers', 13000],
+      ['Sokoto', 20000],
+      ['Taraba', 20000],
+      ['Yobe', 21000],
+      ['Zamfara', 19000],
+      ['FCT (Abuja)', 12000],
+    ];
+
+    for (const [stateName, expectedFee] of expectedRates) {
+      const zone = resolveDeliveryZone('Nigeria', stateName);
+      assert.equal(zone, 'other-nigeria');
+
+      // Fee must be identical regardless of bike, car, van, air-freight, or stale Lagos areaId
+      for (const vehicle of [undefined, 'bike', 'car', 'van', 'interstate', 'air-freight'] as const) {
+        const calc = getDeliveryFeeCalculation(zone, liveShipping, {
+          stateName,
+          vehicle,
+          areaId: vehicle === 'air-freight' ? 'air-freight' : 'lagos-ikoyi-obalende-sura',
+        });
+        assert.equal(calc.enabled, true);
+        assert.equal(calc.fee, expectedFee, `Expected ${stateName} to cost ₦${expectedFee} regardless of vehicle=${vehicle}`);
+      }
+    }
+
+    // FCT / Abuja alias normalization
+    assert.equal(getDeliveryFeeCalculation('other-nigeria', liveShipping, { stateName: 'Federal Capital Territory (Abuja)' }).fee, 12000);
+    assert.equal(getDeliveryFeeCalculation('other-nigeria', liveShipping, { stateName: 'Abuja' }).fee, 12000);
+  });
+
+  it('35. Disabling a state in customStates marks delivery unavailable rather than falling back to 0', async () => {
+    const updatedStates = structuredClone(DEFAULT_CUSTOM_STATES).map((cs) =>
+      cs.stateName === 'Borno' ? { ...cs, enabled: false } : cs
+    );
+    await service.updateStoreSettings(adminToken, {
+      shipping: { customStates: updatedStates, otherNigeria: { fee: 0 } },
+    });
+    const liveShipping = await service.getEffectiveShipping();
+    const calc = getDeliveryFeeCalculation('other-nigeria', liveShipping, { stateName: 'Borno' });
+    assert.equal(calc.enabled, false);
+    assert.equal(calc.fee, 0);
   });
 });

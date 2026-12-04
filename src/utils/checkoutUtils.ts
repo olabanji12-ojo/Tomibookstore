@@ -88,31 +88,24 @@ export function addWorkingDays(startDate: Date, days: number): Date {
 }
 
 /**
- * Calculates delivery transit window and minimum selectable date based on destination and vehicle.
+ * Calculates delivery transit window and minimum selectable date based on destination.
  * - Lagos: 2 to 5 working days (Earliest date: Today + 2 working days)
- * - Outside Lagos (Interstate Courier): 5 to 14 working days (Earliest date: Today + 5 working days)
- * - Air Freight: 2 to 4 working days (Earliest date: Today + 2 working days)
+ * - Outside Lagos (Interstate Courier): 5 to 14 working days (Earliest date: Today + 5 working days),
+ *   independent of transport medium.
  */
-export function getDeliveryScheduleDetails(state?: string, vehicleTier?: string) {
+export function getDeliveryScheduleDetails(state?: string, _vehicleTier?: string) {
   const now = new Date();
   const normState = state?.trim().toLowerCase() || '';
-  const isLagos = !normState || normState === 'lagos';
-  const isAir = vehicleTier === 'air_freight' || vehicleTier === 'air-freight';
+  const isLagos = !normState || normState === 'lagos' || normState === 'la';
 
   let minDays = 2;
   let maxDays = 5;
   let label = 'Lagos Delivery';
 
   if (!isLagos) {
-    if (isAir) {
-      minDays = 2;
-      maxDays = 4;
-      label = 'Air Freight Interstate';
-    } else {
-      minDays = 5;
-      maxDays = 14;
-      label = 'Interstate Courier Delivery';
-    }
+    minDays = 5;
+    maxDays = 14;
+    label = 'Interstate Courier Delivery';
   }
 
   const minDate = addWorkingDays(now, minDays);

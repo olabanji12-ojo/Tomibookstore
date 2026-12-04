@@ -37,7 +37,12 @@ import {
   updateAdminStoreSettings,
 } from '../../services/settingsService';
 import type { StoreSettings, StoreSettingsUpdateInput, PackagingOptionItem, RibbonOptionItem, ShippingAreaRate, CustomStateDeliveryConfig } from '../../types/settings';
-import { DEFAULT_STORE_SETTINGS, DEFAULT_LAGOS_SHIPPING_AREAS, DEFAULT_VEHICLE_SETTINGS } from '../../types/settings';
+import {
+  DEFAULT_STORE_SETTINGS,
+  DEFAULT_LAGOS_SHIPPING_AREAS,
+  DEFAULT_CUSTOM_STATES,
+  DEFAULT_VEHICLE_SETTINGS,
+} from '../../types/settings';
 import { NIGERIAN_STATES } from '../../config/shipping';
 
 export default function AdminSettingsPage() {
@@ -78,7 +83,10 @@ export default function AdminSettingsPage() {
           settings.shipping.lagos?.areas && settings.shipping.lagos.areas.length > 0
             ? settings.shipping.lagos.areas
             : DEFAULT_LAGOS_SHIPPING_AREAS;
-        const customStates = settings.shipping.customStates || [];
+        const customStates =
+          settings.shipping.customStates && settings.shipping.customStates.length > 0
+            ? settings.shipping.customStates
+            : DEFAULT_CUSTOM_STATES;
 
         setFormData({
           ...settings,
@@ -187,7 +195,7 @@ export default function AdminSettingsPage() {
       id: `state-${Date.now()}`,
       stateName: selectedNewState,
       defaultFee: Math.max(0, newStateFee || 0),
-      estimatedDeliveryTime: '3 - 5 Business Days',
+      estimatedDeliveryTime: formData.shipping.vehicles?.outsideLagosDeliveryEstimate || '5 – 14 Working Days',
       enabled: true,
       areas: [],
     };
@@ -219,6 +227,16 @@ export default function AdminSettingsPage() {
       shipping: {
         ...prev.shipping,
         customStates: (prev.shipping.customStates || []).filter((cs) => cs.id !== id),
+      },
+    }));
+  };
+
+  const handleResetCustomStates = () => {
+    setFormData((prev) => ({
+      ...prev,
+      shipping: {
+        ...prev.shipping,
+        customStates: DEFAULT_CUSTOM_STATES,
       },
     }));
   };
@@ -983,15 +1001,23 @@ export default function AdminSettingsPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                   <div>
                     <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <span>Specific Serviceable States (Outside Lagos)</span>
+                      <span>Other Nigerian States & Flat Shipping Rates (Outside Lagos)</span>
                       <span className="text-[10px] font-sans font-semibold uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
-                        {(formData.shipping.customStates || []).length} Custom States Added
+                        {(formData.shipping.customStates || []).length} States Configured
                       </span>
                     </h4>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Add only the specific states outside Lagos you ship to. If empty, the general interstate rate above applies.
+                      Each state outside Lagos uses its flat delivery fee regardless of transport medium (independent of bike, car, or van pricing).
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleResetCustomStates}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer shrink-0"
+                  >
+                    <RotateCcw size={12} />
+                    <span>Reset State Rates</span>
+                  </button>
                 </div>
 
                 {/* Add State Form */}
@@ -1103,27 +1129,27 @@ export default function AdminSettingsPage() {
               </div>
             </div>
 
-            {/* ── Section: Logistics Methods & Vehicle Surcharges ── */}
+            {/* ── Section: Lagos Vehicle Tiers & Dispatch Windows ── */}
             <div className="p-5 rounded-xl border border-slate-200 bg-slate-50/40 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
                 <div className="flex items-center gap-2.5">
                   <Truck size={18} className="text-[#96774c]" />
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">Logistics Mediums & Vehicle Tiers</h3>
+                    <h3 className="text-sm font-bold text-slate-900">Lagos Vehicle Tiers & Dispatch Windows</h3>
                     <p className="text-xs text-slate-500">
-                      Configure vehicle upgrade rates (Bike, Car, Van, Air Freight) and official dispatch timelines.
+                      Configure vehicle upgrade rates (Car & Van within Lagos) and dispatch timelines. Outside-Lagos state prices are flat and independent of transport medium.
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     🚗 Car Delivery Upgrade (₦)
                   </label>
                   <p className="text-[11px] text-slate-500 mb-1.5">
-                    Added to base area rate for trunks & delicate hampers
+                    Added to base Lagos area rate for trunks & delicate hampers
                   </p>
                   <input
                     type="number"
@@ -1151,7 +1177,7 @@ export default function AdminSettingsPage() {
                     🚐 Van Delivery Upgrade (₦)
                   </label>
                   <p className="text-[11px] text-slate-500 mb-1.5">
-                    Added to base area rate for oversized crates & bulk
+                    Added to base Lagos area rate for oversized crates & bulk
                   </p>
                   <input
                     type="number"
@@ -1173,38 +1199,10 @@ export default function AdminSettingsPage() {
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-900"
                   />
                 </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    ✈️ Air Freight Express Rate (₦)
-                  </label>
-                  <p className="text-[11px] text-slate-500 mb-1.5">
-                    Express interstate flight dispatch outside Lagos
-                  </p>
-                  <input
-                    type="number"
-                    min="0"
-                    step="100"
-                    value={formData.shipping.vehicles?.airFreightRate ?? 15000}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        shipping: {
-                          ...formData.shipping,
-                          vehicles: {
-                            ...(formData.shipping.vehicles || DEFAULT_VEHICLE_SETTINGS),
-                            airFreightRate: Math.max(0, Number(e.target.value) || 0),
-                          },
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-900"
-                  />
-                </div>
               </div>
 
               {/* Transit Windows */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-200/60">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200/60">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     Lagos Working Days Window
@@ -1249,30 +1247,6 @@ export default function AdminSettingsPage() {
                       })
                     }
                     placeholder="5 – 14 Working Days"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-slate-900"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Air Freight Working Days Window
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.shipping.vehicles?.airFreightDeliveryEstimate || '2 – 4 Working Days'}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        shipping: {
-                          ...formData.shipping,
-                          vehicles: {
-                            ...(formData.shipping.vehicles || DEFAULT_VEHICLE_SETTINGS),
-                            airFreightDeliveryEstimate: e.target.value,
-                          },
-                        },
-                      })
-                    }
-                    placeholder="2 – 4 Working Days"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-slate-900"
                   />
                 </div>

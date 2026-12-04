@@ -221,6 +221,45 @@ export const DEFAULT_LAGOS_SHIPPING_AREAS: ShippingAreaRate[] = [
   },
 ];
 
+export const DEFAULT_CUSTOM_STATES: CustomStateDeliveryConfig[] = [
+  { id: 'state-abia', stateName: 'Abia', enabled: true, defaultFee: 12000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-adamawa', stateName: 'Adamawa', enabled: true, defaultFee: 20000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-akwa-ibom', stateName: 'Akwa Ibom', enabled: true, defaultFee: 14000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-anambra', stateName: 'Anambra', enabled: true, defaultFee: 12000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-bauchi', stateName: 'Bauchi', enabled: true, defaultFee: 17000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-bayelsa', stateName: 'Bayelsa', enabled: true, defaultFee: 15000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-benue', stateName: 'Benue', enabled: true, defaultFee: 15000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-borno', stateName: 'Borno', enabled: true, defaultFee: 22000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-cross-river', stateName: 'Cross River', enabled: true, defaultFee: 15000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-delta', stateName: 'Delta', enabled: true, defaultFee: 11000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-ebonyi', stateName: 'Ebonyi', enabled: true, defaultFee: 14000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-edo', stateName: 'Edo', enabled: true, defaultFee: 9000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-ekiti', stateName: 'Ekiti', enabled: true, defaultFee: 7000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-enugu', stateName: 'Enugu', enabled: true, defaultFee: 12000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-gombe', stateName: 'Gombe', enabled: true, defaultFee: 18000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-imo', stateName: 'Imo', enabled: true, defaultFee: 12000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-jigawa', stateName: 'Jigawa', enabled: true, defaultFee: 18000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-kaduna', stateName: 'Kaduna', enabled: true, defaultFee: 15000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-kano', stateName: 'Kano', enabled: true, defaultFee: 16000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-katsina', stateName: 'Katsina', enabled: true, defaultFee: 18000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-kebbi', stateName: 'Kebbi', enabled: true, defaultFee: 20000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-kogi', stateName: 'Kogi', enabled: true, defaultFee: 10000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-kwara', stateName: 'Kwara', enabled: true, defaultFee: 9000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-nasarawa', stateName: 'Nasarawa', enabled: true, defaultFee: 14000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-niger', stateName: 'Niger', enabled: true, defaultFee: 14000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-ogun', stateName: 'Ogun', enabled: true, defaultFee: 6000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-ondo', stateName: 'Ondo', enabled: true, defaultFee: 8000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-osun', stateName: 'Osun', enabled: true, defaultFee: 7000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-oyo', stateName: 'Oyo', enabled: true, defaultFee: 7000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-plateau', stateName: 'Plateau', enabled: true, defaultFee: 16000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-rivers', stateName: 'Rivers', enabled: true, defaultFee: 13000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-sokoto', stateName: 'Sokoto', enabled: true, defaultFee: 20000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-taraba', stateName: 'Taraba', enabled: true, defaultFee: 20000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-yobe', stateName: 'Yobe', enabled: true, defaultFee: 21000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-zamfara', stateName: 'Zamfara', enabled: true, defaultFee: 19000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+  { id: 'state-fct-abuja', stateName: 'FCT (Abuja)', enabled: true, defaultFee: 12000, estimatedDeliveryTime: '5 – 14 Working Days', areas: [] },
+];
+
 export const DEFAULT_PACKAGING_OPTIONS: PackagingOptionItem[] = [];
 
 export const DEFAULT_RIBBON_OPTIONS: RibbonOptionItem[] = [];
@@ -249,7 +288,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
       label: 'Other Nigerian States',
       notice: 'Interstate courier dispatch to all states across Nigeria',
     },
-    customStates: [],
+    customStates: DEFAULT_CUSTOM_STATES,
     vehicles: DEFAULT_VEHICLE_SETTINGS,
     international: {
       enabled: true,

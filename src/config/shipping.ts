@@ -70,7 +70,7 @@ export const NIGERIAN_STATES: { code: string; name: string }[] = [
   { code: 'ED', name: 'Edo' },
   { code: 'EK', name: 'Ekiti' },
   { code: 'EN', name: 'Enugu' },
-  { code: 'FC', name: 'Federal Capital Territory (Abuja)' },
+  { code: 'FC', name: 'FCT (Abuja)' },
   { code: 'GO', name: 'Gombe' },
   { code: 'IM', name: 'Imo' },
   { code: 'JI', name: 'Jigawa' },
@@ -108,6 +108,26 @@ export const SUPPORTED_COUNTRIES: { code: string; name: string }[] = [
   { code: 'AE', name: 'United Arab Emirates' },
   { code: 'KE', name: 'Kenya' },
 ];
+
+/**
+ * Normalizes Nigerian state names so variants like "Abuja", "FCT (Abuja)",
+ * and "Federal Capital Territory (Abuja)" match consistently.
+ */
+export function normalizeNigerianStateName(state?: string): string {
+  const norm = (state || '').trim().toLowerCase();
+  if (!norm) return '';
+  if (
+    norm === 'fct' ||
+    norm === 'abuja' ||
+    norm === 'fct abuja' ||
+    norm === 'fct (abuja)' ||
+    norm === 'federal capital territory' ||
+    norm === 'federal capital territory (abuja)'
+  ) {
+    return 'fct (abuja)';
+  }
+  return norm;
+}
 
 /**
  * Resolves the appropriate DeliveryZone based on country and state selection.
@@ -217,52 +237,33 @@ export function getDeliveryFeeCalculation(
 
     if (zone === 'other-nigeria') {
       const outsideEstimate = liveShipping.vehicles?.outsideLagosDeliveryEstimate || '5 – 14 Working Days';
-      const airFreightEstimate = liveShipping.vehicles?.airFreightDeliveryEstimate || '2 – 4 Working Days';
-      const airFreightRate = Number(liveShipping.vehicles?.airFreightRate) || 15000;
 
-      if (options?.vehicle === 'air-freight' || options?.areaId === 'air-freight') {
-        return {
-          fee: airFreightRate,
-          requiresQuote: false,
-          enabled: true,
-          name: 'Air Freight Express',
-          estimatedDeliveryTime: airFreightEstimate,
-          notice: 'Priority airport cargo dispatch outside Lagos',
-        };
-      }
-
+      // Outside Lagos shipping rates are flat per state and independent of transport medium
       const customStates = Array.isArray(liveShipping.customStates) ? liveShipping.customStates : [];
-      const matchedState = options?.stateName
+      const normalizedRequestedState = normalizeNigerianStateName(options?.stateName);
+      const matchedState = normalizedRequestedState
         ? customStates.find(
-            (cs: any) =>
-              cs.enabled !== false &&
-              cs.stateName?.trim().toLowerCase() === options.stateName?.trim().toLowerCase()
+            (cs: any) => normalizeNigerianStateName(cs.stateName) === normalizedRequestedState
           )
         : null;
 
       if (matchedState) {
-        const stateAreas = Array.isArray(matchedState.areas) ? matchedState.areas : [];
-        if (options?.areaId) {
-          const selectedArea = stateAreas.find((a: any) => a.id === options.areaId && a.enabled !== false);
-          if (selectedArea) {
-            return {
-              fee: Math.max(0, selectedArea.fee),
-              requiresQuote: false,
-              enabled: true,
-              name: `${matchedState.stateName} — ${selectedArea.name}`,
-              estimatedDeliveryTime: outsideEstimate,
-              notice: selectedArea.description,
-            };
-          }
+        if (matchedState.enabled === false) {
+          return {
+            fee: 0,
+            requiresQuote: false,
+            enabled: false,
+            name: `${matchedState.stateName} Delivery Unavailable`,
+            estimatedDeliveryTime: outsideEstimate,
+          };
         }
 
-        const firstStateArea = stateAreas.find((a: any) => a.enabled !== false);
-        const stateFee = firstStateArea ? firstStateArea.fee : Math.max(0, matchedState.defaultFee ?? 0);
+        const stateFee = Math.max(0, Number(matchedState.defaultFee) || 0);
         return {
           fee: stateFee,
           requiresQuote: false,
           enabled: true,
-          name: firstStateArea ? `${matchedState.stateName} — ${firstStateArea.name}` : `${matchedState.stateName} Interstate Courier`,
+          name: `${matchedState.stateName} Interstate Delivery`,
           estimatedDeliveryTime: outsideEstimate,
         };
       }
