@@ -1,4 +1,4 @@
-import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
+import { useState, useEffect, useRef, ChangeEvent, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   UploadCloud,
@@ -234,6 +234,14 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
   // Form Submission & Validation State
   const [saving, setSaving] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const errorBannerRef = useRef<HTMLDivElement | null>(null);
+
+  const showErrors = (errs: string[]) => {
+    setValidationErrors(errs);
+    requestAnimationFrame(() => {
+      errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  };
 
   // Auto-generate slug when name changes (unless manually edited)
   const handleNameChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -435,6 +443,17 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
     const numStock = parseInt(stock, 10);
     const selectedCategory = category === '__custom__' ? customCategory.trim() : category;
 
+    const fieldErrors: string[] = [];
+    if (!price.trim() || isNaN(numPrice)) {
+      fieldErrors.push('Selling price is required.');
+    }
+    if (compareAtPrice.trim() && (numComparePrice === undefined || isNaN(numComparePrice))) {
+      fieldErrors.push('Compare-at price must be a valid number.');
+    }
+    if (!stock.trim() || isNaN(numStock)) {
+      fieldErrors.push('Stock quantity is required.');
+    }
+
     const payload: CreateProductInput = {
       name: name.trim(),
       slug: slug.trim() ? slugify(slug) : slugify(name),
@@ -467,9 +486,9 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
 
     // Validate payload
     const validation = validateCreateProduct(payload);
-    if (!validation.isValid) {
-      setValidationErrors(validation.errors);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    const allErrors = [...fieldErrors, ...validation.errors];
+    if (allErrors.length > 0) {
+      showErrors(allErrors);
       return;
     }
 
@@ -478,15 +497,14 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
       await onSubmit(payload);
       navigate('/admin/products');
     } catch (err) {
-      setValidationErrors([err instanceof Error ? err.message : 'Failed to save product.']);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showErrors([err instanceof Error ? err.message : 'Failed to save product.']);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '32px' }}>
+    <form onSubmit={handleSubmit} noValidate style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '32px' }}>
       {/* Top Header & Actions */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
@@ -555,7 +573,7 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
 
       {/* Validation Errors Alert */}
       {validationErrors.length > 0 && (
-        <div style={{ padding: '16px 20px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px' }}>
+        <div ref={errorBannerRef} style={{ padding: '16px 20px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#991b1b', fontWeight: 600, marginBottom: '6px' }}>
             <AlertCircle size={18} />
             <span>Please correct the following errors before saving:</span>
@@ -718,7 +736,7 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
               id="product-price"
               type="number"
               min="0"
-              step="500"
+              step="any"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               placeholder="35000"
@@ -743,7 +761,7 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
               id="product-compare-price"
               type="number"
               min="0"
-              step="500"
+              step="any"
               value={compareAtPrice}
               onChange={(e) => setCompareAtPrice(e.target.value)}
               placeholder="42000"
@@ -1629,7 +1647,7 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
             <input
               type="number"
               min="0"
-              step="500"
+              step="any"
               value={customPackagingPrice}
               onChange={(e) => setCustomPackagingPrice(e.target.value)}
               placeholder="Fee ₦ (0 = Free)"
@@ -1905,7 +1923,21 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
         )}
       </div>
 
-      {/* Bottom Save Bar */}
+      {/* Bottom Error Alert & Save Bar */}
+      {validationErrors.length > 0 && (
+        <div style={{ padding: '14px 18px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', color: '#991b1b', fontSize: '13px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, marginBottom: '4px' }}>
+            <AlertCircle size={16} />
+            <span>Could not save product:</span>
+          </div>
+          <ul style={{ margin: 0, paddingLeft: '20px', color: '#b91c1c' }}>
+            {validationErrors.map((err, idx) => (
+              <li key={idx}>{err}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
         <button
           type="button"

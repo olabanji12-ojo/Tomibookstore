@@ -500,7 +500,7 @@ export const CorporateProductsManager: React.FC = () => {
                   <input
                     type="number"
                     min="1000"
-                    step="500"
+                    step="any"
                     required
                     value={formPrice}
                     onChange={(e) => setFormPrice(Number(e.target.value) || 0)}
