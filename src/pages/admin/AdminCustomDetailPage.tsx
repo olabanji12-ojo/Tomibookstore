@@ -607,7 +607,7 @@ export default function AdminCustomDetailPage() {
                 <input
                   type="number"
                   min="0"
-                  step="100"
+                  step="any"
                   value={subtotal}
                   onChange={(e) => setSubtotal(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full px-3 py-2 bg-[#FAF8F5] border border-brand-dark/10 rounded-lg font-mono text-sm font-semibold text-brand-dark focus:outline-none focus:border-brand-dark"
@@ -621,7 +621,7 @@ export default function AdminCustomDetailPage() {
                 <input
                   type="number"
                   min="0"
-                  step="100"
+                  step="any"
                   value={designFee}
                   onChange={(e) => setDesignFee(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full px-3 py-2 bg-[#FAF8F5] border border-brand-dark/10 rounded-lg font-mono text-sm font-semibold text-brand-dark focus:outline-none focus:border-brand-dark"
@@ -635,7 +635,7 @@ export default function AdminCustomDetailPage() {
                 <input
                   type="number"
                   min="0"
-                  step="100"
+                  step="any"
                   value={productionFee}
                   onChange={(e) => setProductionFee(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full px-3 py-2 bg-[#FAF8F5] border border-brand-dark/10 rounded-lg font-mono text-sm font-semibold text-brand-dark focus:outline-none focus:border-brand-dark"
@@ -649,7 +649,7 @@ export default function AdminCustomDetailPage() {
                 <input
                   type="number"
                   min="0"
-                  step="100"
+                  step="any"
                   value={packagingFee}
                   onChange={(e) => setPackagingFee(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full px-3 py-2 bg-[#FAF8F5] border border-brand-dark/10 rounded-lg font-mono text-sm font-semibold text-brand-dark focus:outline-none focus:border-brand-dark"
@@ -663,7 +663,7 @@ export default function AdminCustomDetailPage() {
                 <input
                   type="number"
                   min="0"
-                  step="100"
+                  step="any"
                   value={deliveryFee}
                   onChange={(e) => setDeliveryFee(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full px-3 py-2 bg-[#FAF8F5] border border-brand-dark/10 rounded-lg font-mono text-sm font-semibold text-brand-dark focus:outline-none focus:border-brand-dark"
@@ -677,7 +677,7 @@ export default function AdminCustomDetailPage() {
                 <input
                   type="number"
                   min="0"
-                  step="100"
+                  step="any"
                   value={discount}
                   onChange={(e) => setDiscount(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full px-3 py-2 bg-[#FAF8F5] border border-brand-dark/10 rounded-lg font-mono text-sm font-semibold text-brand-dark focus:outline-none focus:border-brand-dark"

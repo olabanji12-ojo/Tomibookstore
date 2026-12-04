@@ -264,6 +264,12 @@ export default function AdminSettingsPage() {
       const sortedDelays = [...new Set(parsedDelays)].sort((a, b) => a - b);
 
       // Validation
+      if (!formData.business.brandName?.trim()) {
+        setError('Brand name cannot be empty.');
+        setSaving(false);
+        return;
+      }
+
       if (formData.shipping.lagos.fee < 0 || formData.shipping.otherNigeria.fee < 0) {
         setError('Delivery fees cannot be negative.');
         setSaving(false);
@@ -516,7 +522,7 @@ export default function AdminSettingsPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-8">
+      <form onSubmit={handleSave} noValidate className="space-y-8">
         {/* ── Section 1: Business Details ── */}
         <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="p-5 sm:p-6 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
@@ -647,7 +653,7 @@ export default function AdminSettingsPage() {
                   <input
                     type="number"
                     min="0"
-                    step="100"
+                    step="any"
                     value={formData.shipping.lagos.fee}
                     onChange={(e) =>
                       setFormData({
@@ -792,7 +798,7 @@ export default function AdminSettingsPage() {
                               <input
                                 type="number"
                                 min="0"
-                                step="100"
+                                step="any"
                                 value={area.fee}
                                 onChange={(e) => handleUpdateLagosArea(area.id, { fee: Math.max(0, Number(e.target.value) || 0) })}
                                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-900"
@@ -805,7 +811,7 @@ export default function AdminSettingsPage() {
                               <input
                                 type="number"
                                 min="0"
-                                step="100"
+                                step="any"
                                 value={area.carFee ?? ''}
                                 onChange={(e) =>
                                   handleUpdateLagosArea(area.id, {
@@ -823,7 +829,7 @@ export default function AdminSettingsPage() {
                               <input
                                 type="number"
                                 min="0"
-                                step="100"
+                                step="any"
                                 value={area.vanFee ?? ''}
                                 onChange={(e) =>
                                   handleUpdateLagosArea(area.id, {
@@ -915,7 +921,7 @@ export default function AdminSettingsPage() {
                   <input
                     type="number"
                     min="0"
-                    step="100"
+                    step="any"
                     value={formData.shipping.otherNigeria.fee}
                     onChange={(e) =>
                       setFormData({
@@ -1053,7 +1059,7 @@ export default function AdminSettingsPage() {
                     <input
                       type="number"
                       min="0"
-                      step="100"
+                      step="any"
                       value={newStateFee}
                       onChange={(e) => setNewStateFee(Math.max(0, Number(e.target.value) || 0))}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-900"
@@ -1088,7 +1094,7 @@ export default function AdminSettingsPage() {
                             <input
                               type="number"
                               min="0"
-                              step="100"
+                              step="any"
                               value={cs.defaultFee}
                               onChange={(e) =>
                                 handleUpdateCustomState(cs.id, {
@@ -1154,7 +1160,7 @@ export default function AdminSettingsPage() {
                   <input
                     type="number"
                     min="0"
-                    step="100"
+                    step="any"
                     value={formData.shipping.vehicles?.carSurcharge ?? 3000}
                     onChange={(e) =>
                       setFormData({
@@ -1182,7 +1188,7 @@ export default function AdminSettingsPage() {
                   <input
                     type="number"
                     min="0"
-                    step="100"
+                    step="any"
                     value={formData.shipping.vehicles?.vanSurcharge ?? 8000}
                     onChange={(e) =>
                       setFormData({
@@ -1320,7 +1326,7 @@ export default function AdminSettingsPage() {
                       <input
                         type="number"
                         min="0"
-                        step="500"
+                        step="any"
                         value={formData.shipping.international.fee || 0}
                         onChange={(e) =>
                           setFormData({
@@ -1569,7 +1575,7 @@ export default function AdminSettingsPage() {
                               <input
                                 type="number"
                                 min="0"
-                                step="100"
+                                step="any"
                                 value={opt.price}
                                 onChange={(e) => {
                                   const newPrice = Math.max(0, Number(e.target.value) || 0);

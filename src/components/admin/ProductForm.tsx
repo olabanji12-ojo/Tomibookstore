@@ -566,7 +566,7 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
               transition: 'background 0.15s ease',
             }}
           >
-            {saving ? 'Saving Product...' : isEdit ? 'Update Product' : 'Create Product'}
+            {saving ? 'Saving Product...' : uploadingImages ? 'Uploading Images...' : isEdit ? 'Update Product' : 'Create Product'}
           </button>
         </div>
       </div>
@@ -1970,7 +1970,7 @@ export default function ProductForm({ initialProduct, onSubmit, isEdit = false }
             cursor: saving || uploadingImages ? 'not-allowed' : 'pointer',
           }}
         >
-          {saving ? 'Saving...' : isEdit ? 'Update Product' : 'Create Product'}
+          {saving ? 'Saving...' : uploadingImages ? 'Uploading Images...' : isEdit ? 'Update Product' : 'Create Product'}
         </button>
       </div>
     </form>
